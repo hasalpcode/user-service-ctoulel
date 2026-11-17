@@ -12,6 +12,12 @@ public class GlobalExceptionHandler {
         return ex.getMessage();
     }
 
+    @ExceptionHandler(RoleQuotaExceededException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public String handleRoleQuotaExceeded(RoleQuotaExceededException ex) {
+        return ex.getMessage();
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public String handleNotFound(ResourceNotFoundException ex) {
