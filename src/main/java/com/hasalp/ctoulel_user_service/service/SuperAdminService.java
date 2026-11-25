@@ -18,7 +18,6 @@ import com.hasalp.ctoulel_user_service.security.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -28,6 +27,16 @@ import java.util.UUID;
  * requetes n'ont pas de X-Tenant-Id (le super admin n'appartient a aucun
  * tenant) : TenantContext doit donc etre pose/nettoye manuellement autour
  * de chaque acces a une entite TenantAware, comme dans OnboardingService.
+ *
+ * Volontairement PAS @Transactional : Hibernate resout et met en cache le
+ * tenant courant a la creation de la Session (premiere requete, meme sur une
+ * entite non-TenantAware comme User/Role), pas lazily au premier acces a une
+ * entite @TenantId. Avec @Transactional, existsByEmail()/adminRole() (avant
+ * TenantContext.set) partageraient la meme Session que le save() du
+ * Membership plus loin, figeant le tenant a "aucun tenant" pour toute la
+ * methode - meme bug que celui documente dans OnboardingService, memes
+ * causes. Chaque appel repository garde donc sa propre Session courte,
+ * exactement comme OnboardingService.
  */
 @Service
 @RequiredArgsConstructor
@@ -40,7 +49,6 @@ public class SuperAdminService {
     private final TenantServiceClient tenantServiceClient;
     private final UserMapper mapper;
 
-    @Transactional
     public UserResponseDTO createTenantAdmin(UUID tenantId, CreateTenantAdminRequest request) {
         if (userDao.existsByEmail(request.email())) {
             throw new ResourceExistsException("Email déjà utilisé");
@@ -60,7 +68,6 @@ public class SuperAdminService {
         return mapper.toDTO(user);
     }
 
-    @Transactional
     public UserResponseDTO assignExistingUserAsAdmin(UUID tenantId, Long userId) {
         User user = userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable: " + userId));
@@ -71,7 +78,6 @@ public class SuperAdminService {
         return mapper.toDTO(user);
     }
 
-    @Transactional
     public MembershipResponse updateAdminMembershipStatus(UUID tenantId, Long userId, MembershipStatus status) {
         TenantContext.set(tenantId);
         try {
