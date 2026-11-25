@@ -18,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -36,15 +37,28 @@ public class JwtUtil {
 //                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 //    }
 
+    /**
+     * isSuperAdmin n'etait traduit nulle part en autorite Spring Security -
+     * seul user.role l'etait. Sans ROLE_SUPER_ADMIN ici, aucune route
+     * hasRole("SUPER_ADMIN") ne serait jamais accessible, meme pour un
+     * compte isSuperAdmin=true.
+     */
     @Bean
     UserDetailsService userDetailsService() {
         return username -> {
             User user = userRepository.findByEmail(username)
                     .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+            List<String> authorities = new ArrayList<>();
+            authorities.add("ROLE_" + user.getRole().getName());
+            if (user.isSuperAdmin()) {
+                authorities.add("ROLE_SUPER_ADMIN");
+            }
+
             return org.springframework.security.core.userdetails.User
                     .withUsername(user.getEmail())
                     .password(user.getPassword())
-                    .authorities("ROLE_" + user.getRole().getName())
+                    .authorities(authorities.toArray(new String[0]))
                     .build();
         };
     }

@@ -1,6 +1,7 @@
 package com.hasalp.ctoulel_user_service.client;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -10,14 +11,23 @@ import java.util.UUID;
  * Premier client HTTP inter-service du projet : user-service -> tenant-service,
  * pour orchestrer le signup self-service (creation du tenant, transfert de
  * propriete, abonnement). Appelle via Eureka (lb://tenant-service).
+ *
+ * X-Internal-Key : ces appels n'ont pas de JWT utilisateur (signup/lookup
+ * arrivent avant tout login) - tenant-service les authentifie via cette cle
+ * partagee plutot que de les laisser anonymes sur des routes desormais
+ * reservees au super admin.
  */
 @Component
 public class TenantServiceClient {
 
     private final RestClient restClient;
 
-    public TenantServiceClient(RestClient.Builder loadBalancedRestClientBuilder) {
-        this.restClient = loadBalancedRestClientBuilder.baseUrl("lb://tenant-service").build();
+    public TenantServiceClient(RestClient.Builder loadBalancedRestClientBuilder,
+                                @Value("${security.internal-key}") String internalKey) {
+        this.restClient = loadBalancedRestClientBuilder
+                .baseUrl("lb://tenant-service")
+                .defaultHeader("X-Internal-Key", internalKey)
+                .build();
     }
 
     public UUID createTenant(String name, String subdomain) {

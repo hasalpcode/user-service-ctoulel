@@ -47,6 +47,9 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers("/auth/**").permitAll()
+                        // Console plateforme : gestion des admins de tenant,
+                        // reservee aux comptes isSuperAdmin=true.
+                        .requestMatchers("/super-admin/**").hasRole("SUPER_ADMIN")
                         // Changer le role d'un membre (y compris la creation
                         // de membership) est reserve a ADMIN : sans ca,
                         // n'importe quel utilisateur authentifie pourrait
