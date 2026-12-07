@@ -1,10 +1,10 @@
 package com.hasalp.ctoulel_user_service.security;
 
 
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -62,8 +62,22 @@ public class SecurityConfiguration {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .exceptionHandling(ex -> ex
+                        // On ecrit la reponse directement (setStatus + getWriter)
+                        // plutot que response.sendError() : sendError() declenche
+                        // un forward interne Spring Boot vers /error qui retraverse
+                        // la chaine de securite sans JwtAuthenticationFilter (deja
+                        // execute une fois sur la requete d'origine), donc sans
+                        // authentification - /error echoue a son tour et le vrai
+                        // 403 se retrouve ecrase par un 401 "non authentifie".
                         .authenticationEntryPoint((request, response, authException) -> {
-                            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Non authentifié");
+                            response.setStatus(401);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write("{\"message\":\"Non authentifié\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(403);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write("{\"message\":\"Accès refusé\"}");
                         })
                 )
                 .authenticationProvider(authenticationProvider)
