@@ -45,6 +45,7 @@ public class JwtService {
         Map<String, Object> claims = new HashMap<>();
         claims.put("roles", List.of(user.getRole().getName()));
         claims.put("email", user.getEmail());
+        claims.put("userId", user.getUserId());
         claims.put("isSuperAdmin", user.isSuperAdmin());
         if (tenantId != null) {
             claims.put("tenantId", tenantId.toString());
