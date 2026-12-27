@@ -1,6 +1,7 @@
 package com.hasalp.ctoulel_user_service.service;
 
 import com.hasalp.ctoulel_user_service.dto.AuthResponseDTO;
+import com.hasalp.ctoulel_user_service.dto.ChangePasswordRequestDTO;
 import com.hasalp.ctoulel_user_service.dto.PasswordResetDTO;
 import com.hasalp.ctoulel_user_service.dto.PasswordResetRequestDTO;
 import com.hasalp.ctoulel_user_service.dto.PasswordResetResponseDTO;
@@ -25,4 +26,8 @@ public interface UserService {
     // Méthodes pour la réinitialisation de mot de passe
     PasswordResetResponseDTO requestPasswordReset(PasswordResetRequestDTO request);
     PasswordResetResponseDTO resetPassword(PasswordResetDTO request);
+
+    // Changement de mot de passe depuis le profil (compte deja connecte,
+    // verification du mot de passe actuel - voir ChangePasswordRequestDTO).
+    PasswordResetResponseDTO changePassword(Long userId, ChangePasswordRequestDTO request);
 }
