@@ -1,8 +1,11 @@
 package com.hasalp.ctoulel_user_service.controller;
 
+import com.hasalp.ctoulel_user_service.dto.ChangePasswordRequestDTO;
+import com.hasalp.ctoulel_user_service.dto.PasswordResetResponseDTO;
 import com.hasalp.ctoulel_user_service.dto.UserRequest;
 import com.hasalp.ctoulel_user_service.dto.UserRequestDTO;
 import com.hasalp.ctoulel_user_service.dto.UserResponseDTO;
+import jakarta.validation.Valid;
 import com.hasalp.ctoulel_user_service.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +43,16 @@ public class UserController {
     @PatchMapping("/{userId}/role/{roleId}")
     public UserResponseDTO updateUserRole(@PathVariable Long userId, @PathVariable Long roleId) {
         return service.updateUserRole(userId, roleId);
+    }
+
+    // Changement de mot de passe depuis l'ecran Profil (compte deja
+    // connecte) : verifie le mot de passe actuel avant d'enregistrer le
+    // nouveau - voir ChangePasswordRequestDTO.
+    @PatchMapping("/{userId}/password")
+    public ResponseEntity<PasswordResetResponseDTO> changePassword(
+            @PathVariable Long userId,
+            @Valid @RequestBody ChangePasswordRequestDTO request) {
+        return ResponseEntity.ok(service.changePassword(userId, request));
     }
 
     @DeleteMapping("/{id}")

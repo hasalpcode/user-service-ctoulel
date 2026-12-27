@@ -2,6 +2,7 @@ package com.hasalp.ctoulel_user_service.service;
 
 import com.hasalp.ctoulel_user_service.dao.UserDao;
 import com.hasalp.ctoulel_user_service.dto.AuthResponseDTO;
+import com.hasalp.ctoulel_user_service.dto.ChangePasswordRequestDTO;
 import com.hasalp.ctoulel_user_service.dto.PasswordResetDTO;
 import com.hasalp.ctoulel_user_service.dto.PasswordResetRequestDTO;
 import com.hasalp.ctoulel_user_service.dto.PasswordResetResponseDTO;
@@ -233,6 +234,40 @@ public class UserServiceImpl implements UserService{
         return PasswordResetResponseDTO.builder()
                 .success(true)
                 .message("Votre mot de passe a été réinitialisé avec succès")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public PasswordResetResponseDTO changePassword(Long userId, ChangePasswordRequestDTO request) {
+        // Valider que les deux nouveaux mots de passe correspondent
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new RuntimeException("Les mots de passe ne correspondent pas");
+        }
+
+        // Valider la longueur minimale du mot de passe
+        if (request.getNewPassword().length() < 4) {
+            throw new RuntimeException("Le mot de passe doit contenir au moins 6 caractères");
+        }
+
+        User user = repository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+
+        // Verifie le mot de passe actuel avant toute modification, plutot
+        // qu'un token - l'utilisateur est deja authentifie (voir
+        // ChangePasswordRequestDTO).
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new RuntimeException("Mot de passe actuel incorrect");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        repository.save(user);
+
+        log.info("Mot de passe modifié avec succès pour l'utilisateur: {}", user.getEmail());
+
+        return PasswordResetResponseDTO.builder()
+                .success(true)
+                .message("Votre mot de passe a été modifié avec succès")
                 .build();
     }
 
